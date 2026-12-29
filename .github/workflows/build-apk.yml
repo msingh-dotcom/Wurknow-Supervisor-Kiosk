@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +30,17 @@ jobs:
         with:
           name: wurknow-kiosk-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      # Also attach the APK to a "Latest demo build" release, which is easier
+      # to download (works in a phone or tablet browser too).
+      - name: Publish to the Releases page
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk wurknow-kiosk-demo.apk
+          gh release delete latest-demo --yes --cleanup-tag || true
+          gh release create latest-demo wurknow-kiosk-demo.apk \
+            --title "Latest demo build" \
+            --notes "Demo APK built from commit ${GITHUB_SHA::7}. Runs on sample data; PIN 1234." \
+            --prerelease
